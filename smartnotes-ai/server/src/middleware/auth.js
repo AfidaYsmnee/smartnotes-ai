@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { supabaseAdmin, usingSupabase, getUserProfile, findLocalUserByEmail } from '../services/storage.js';
 
@@ -62,4 +63,8 @@ export async function requireAuth(req, res, next) {
       error: 'Ruang bersama belum siap. Pastikan Supabase dan SUPABASE_SERVICE_ROLE_KEY sudah dikonfigurasi.',
     });
   }
+}
+
+export function signLocalToken(user) {
+  return jwt.sign({ sub: user.id, email: user.email }, config.jwtSecret, { expiresIn: '7d' });
 }
