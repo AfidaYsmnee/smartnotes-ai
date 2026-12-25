@@ -6,7 +6,6 @@ import {
   Network,
   History,
   Settings,
-  LogOut,
   Brain,
   Upload,
   Sparkles,
@@ -24,13 +23,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar({ mobileOpen, onClose, onOpenUpload }) {
-  const { user, logout, systemInfo } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
+  const { systemInfo } = useAuth();
 
   const isDemoAI = systemInfo?.ai?.mode !== 'live';
 
@@ -107,24 +100,10 @@ export default function Sidebar({ mobileOpen, onClose, onOpenUpload }) {
         </div>
       </div>
 
-      {/* User profile footer */}
       <div className="p-3 border-t border-surface-border/70">
-        <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-100 to-blue-100 text-brand-violet font-semibold text-xs flex items-center justify-center shrink-0">
-            {(user?.full_name || 'M').charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-slate-900 truncate">{user?.full_name || 'Mahasiswa'}</p>
-            <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
-          </div>
-          <button
-            onClick={handleLogout}
-            title="Keluar"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
+        <p className="px-2 py-2 text-[11px] leading-relaxed text-slate-500">
+          Ruang bersama — materi dan catatan dapat dilihat serta dikelola oleh semua pengunjung.
+        </p>
       </div>
     </div>
   );
