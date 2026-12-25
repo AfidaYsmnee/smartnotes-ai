@@ -5,9 +5,6 @@ import { v4 as uuidv4 } from 'uuid';
 import { createClient } from '@supabase/supabase-js';
 import { config, DATA_DIR, UPLOADS_DIR, isSupabaseConfigured } from '../config.js';
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 
 export const supabaseAdmin = isSupabaseConfigured()
@@ -19,6 +16,16 @@ export const supabaseAdmin = isSupabaseConfigured()
   : null;
 
 export const usingSupabase = Boolean(supabaseAdmin && config.supabaseServiceRoleKey);
+
+// Vercel serverless instances have ephemeral/read-only application filesystems.
+// Require Supabase persistence in production instead of silently storing accounts locally.
+if (!usingSupabase && process.env.VERCEL) {
+  throw new Error('Supabase must be configured on Vercel: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+}
+if (!usingSupabase) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 const EMPTY_STORE = {
   users: [],
