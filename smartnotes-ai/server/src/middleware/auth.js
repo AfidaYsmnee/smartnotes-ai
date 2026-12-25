@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
-import { supabaseAdmin, usingSupabase, getUserProfile, findLocalUserByEmail } from '../services/storage.js';
+import { supabaseAdmin, usingSupabase, findLocalUserByEmail } from '../services/storage.js';
 
 let sharedUserPromise;
 
@@ -8,7 +8,8 @@ async function getSharedWorkspaceUser() {
   if (!usingSupabase) {
     const user = await findLocalUserByEmail('mahasiswa@smartnotes.ai');
     if (!user) throw new Error('Akun ruang bersama lokal tidak ditemukan.');
-    return user;
+    const { password_hash, ...safeUser } = user;
+    return safeUser;
   }
 
   if (!sharedUserPromise) {
