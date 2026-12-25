@@ -11,11 +11,8 @@ import {
   Download,
   ShieldCheck,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 
 export default function LandingPage() {
-  const { user } = useAuth();
-
   return (
     <div className="min-h-screen bg-white text-slate-900">
       {/* Navigation */}
@@ -42,7 +39,7 @@ export default function LandingPage() {
           >
             Buka SmartNotes
             <ArrowRight className="w-4 h-4" />
-          </Link>>
+          </Link>
         </div>
       </header>
 
