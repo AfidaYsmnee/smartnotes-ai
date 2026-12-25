@@ -1,0 +1,16 @@
+{
+  "name": "smartnotes-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartNotes AI – Intelligent Study Assistant that transforms PowerPoint presentations into Smart Notes, Material Enrichment, and Interactive Mind Maps.",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --prefix client",
+    "start": "npm run start --prefix server",
+    "sample:pptx": "node scripts/generate-sample-pptx.mjs",
+    "test:e2e": "node scripts/test-e2e.mjs"
+  }
+}

@@ -1,0 +1,42 @@
+0 verbose cli /opt/nvm/versions/node/v22.23.5/bin/node /opt/nvm/versions/node/v22.23.5/lib/node_modules/npm/bin/npm-cli.js
+1 info using npm@12.2.2
+2 info using node@v22.23.5
+3 silly config load:file:/opt/nvm/versions/node/v22.23.5/lib/node_modules/npm/npmrc
+4 silly config load:file:/home/antigravity/.npmrc
+5 silly config load:file:/opt/nvm/versions/node/v22.23.5/etc/npmrc
+6 verbose title npm exec create-vite@latest --help
+7 verbose argv "exec" "--yes" "--" "create-vite@latest" "--help"
+8 verbose logfile logs-max:10 dir:/home/antigravity/.npm/_logs/2026-12-25T13_59_06_478Z-
+9 verbose logfile /home/antigravity/.npm/_logs/2026-12-25T13_59_06_478Z-debug-0.log
+10 silly logfile done cleaning log files
+11 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+12 http fetch GET 200 https://registry.npmjs.org/npm 191ms
+13 http fetch GET 200 https://registry.npmjs.org/create-vite 210ms (cache miss)
+14 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+15 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+16 silly idealTree buildDeps
+17 silly fetch manifest create-vite@9.4.2
+18 silly packumentCache full:https://registry.npmjs.org/create-vite cache-miss
+19 http fetch GET 200 https://registry.npmjs.org/create-vite 51ms (cache miss)
+20 silly packumentCache full:https://registry.npmjs.org/create-vite set size:undefined disposed:false
+21 silly placeDep ROOT create-vite@9.4.2 OK for:  want: 9.4.2
+22 silly reify moves {}
+23 silly audit bulk request { 'create-vite': [ '9.4.2' ] }
+24 http cache create-vite@https://registry.npmjs.org/create-vite/-/create-vite-9.4.2.tgz 0ms (cache hit)
+25 silly tarball no local data for create-vite@https://registry.npmjs.org/create-vite/-/create-vite-9.4.2.tgz. Extracting by manifest.
+26 http fetch POST 200 https://registry.npmjs.org/-/npm/v1/security/advisories/bulk 87ms
+27 silly audit report {}
+28 http fetch GET 200 https://registry.npmjs.org/create-vite/-/create-vite-9.4.2.tgz 140ms (cache miss)
+29 notice run npx
+30 notice run 'cva' --help
+31 verbose cwd /home/antigravity
+32 verbose os Linux 6.18.65
+33 verbose node v22.23.5
+34 verbose npm  v12.2.2
+35 notice
+35 notice New patch version of npm available! 12.2.2 -> 12.2.3
+35 notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+35 notice To update run: npm install -g npm@12.2.3
+35 notice  { force: true, [Symbol(proc-log.meta)]: true }
+36 verbose exit 0
+37 info ok

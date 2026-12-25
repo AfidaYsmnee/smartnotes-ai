@@ -1,0 +1,183 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  }
+
+  body {
+    background-color: #F8F9FC;
+    color: #0F172A;
+  }
+}
+
+/* Elegant markdown rendering for Smart Notes */
+.smart-prose {
+  color: #1E293B;
+  line-height: 1.72;
+  font-size: 0.96rem;
+}
+
+.smart-prose h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #0F172A;
+  letter-spacing: -0.025em;
+  margin-top: 0.25rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid #E6E8F0;
+}
+
+.smart-prose h2 {
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: #312E81;
+  letter-spacing: -0.015em;
+  margin-top: 1.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.smart-prose h3 {
+  font-size: 1.03rem;
+  font-weight: 600;
+  color: #1D4ED8;
+  margin-top: 1.25rem;
+  margin-bottom: 0.45rem;
+}
+
+.smart-prose p {
+  margin-bottom: 0.8rem;
+}
+
+.smart-prose ul,
+.smart-prose ol {
+  margin: 0.5rem 0 0.9rem 1.35rem;
+}
+
+.smart-prose ul {
+  list-style-type: disc;
+}
+
+.smart-prose ol {
+  list-style-type: decimal;
+}
+
+.smart-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.smart-prose blockquote {
+  background: #F5F3FF;
+  border-left: 3px solid #7C3AED;
+  padding: 0.8rem 1rem;
+  margin: 1rem 0;
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: #374151;
+}
+
+.smart-prose code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.86em;
+  background: #F1F3F9;
+  color: #5B21B6;
+  padding: 0.14rem 0.38rem;
+  border-radius: 0.35rem;
+}
+
+.smart-prose pre {
+  background: #0F172A;
+  color: #F8FAFC;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.smart-prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.smart-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  border: 1px solid #E6E8F0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.smart-prose th {
+  background: #F1F5F9;
+  color: #0F172A;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #E6E8F0;
+}
+
+.smart-prose td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid #EEF2F7;
+}
+
+.smart-prose hr {
+  border: none;
+  border-top: 1px solid #E6E8F0;
+  margin: 1.5rem 0;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* React Flow polish */
+.react-flow__controls {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+  border: 1px solid #E6E8F0 !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #EEF2F7 !important;
+  color: #334155 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #F5F3FF !important;
+  color: #6D28D9 !important;
+}
+
+.react-flow__minimap {
+  border: 1px solid #E6E8F0 !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+}
