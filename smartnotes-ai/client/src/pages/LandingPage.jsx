@@ -36,32 +36,13 @@ export default function LandingPage() {
             <a href="#enrichment-preview" className="hover:text-slate-900 transition">Material Enrichment</a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            {user ? (
-              <Link
-                to="/dashboard"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-violet hover:bg-violet-800 text-white text-sm font-semibold transition"
-              >
-                Buka Dashboard
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/auth"
-                  className="px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 transition"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  to="/auth?mode=register"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-violet hover:bg-violet-800 text-white text-sm font-semibold transition"
-                >
-                  Start Learning
-                </Link>
-              </>
-            )}
-          </div>
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-violet hover:bg-violet-800 text-white text-sm font-semibold transition"
+          >
+            Buka SmartNotes
+            <ArrowRight className="w-4 h-4" />
+          </Link>>
         </div>
       </header>
 
@@ -78,7 +59,7 @@ export default function LandingPage() {
 
             <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3.5">
               <Link
-                to={user ? '/dashboard' : '/auth'}
+                to="/dashboard"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-violet hover:bg-violet-800 text-white text-sm font-semibold shadow-sm transition"
               >
                 Start Learning
@@ -286,7 +267,7 @@ export default function LandingPage() {
             </p>
             <div className="mt-6 flex items-center gap-2 text-sm font-medium text-slate-700">
               <ShieldCheck className="w-5 h-5 text-brand-violet" />
-              Data setiap mahasiswa terisolasi dan aman.
+              Ruang bersama untuk seluruh pengunjung website.
             </div>
           </div>
 
