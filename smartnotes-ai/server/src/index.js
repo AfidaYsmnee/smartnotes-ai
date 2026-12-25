@@ -75,10 +75,16 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-app.listen(config.port, '0.0.0.0', () => {
-  const ai = getActiveAIInfo();
-  console.log(`\n🚀 SmartNotes AI Server running on http://localhost:${config.port}`);
-  console.log(`   AI Mode      : ${ai.mode.toUpperCase()} (${ai.provider} / ${ai.model})`);
-  console.log(`   Storage Mode : ${usingSupabase ? 'SUPABASE' : 'LOCAL PERSISTENT STORE (server/data/store.json)'}`);
-  console.log(`   Demo Login   : mahasiswa@smartnotes.ai / demo1234\n`);
-});
+// Vercel Services imports the Express app as a serverless entrypoint.
+// Keep the listener only for local development and traditional Node hosting.
+if (!process.env.VERCEL) {
+  app.listen(config.port, '0.0.0.0', () => {
+    const ai = getActiveAIInfo();
+    console.log(`\n🚀 SmartNotes AI Server running on http://localhost:${config.port}`);
+    console.log(`   AI Mode      : ${ai.mode.toUpperCase()} (${ai.provider} / ${ai.model})`);
+    console.log(`   Storage Mode : ${usingSupabase ? 'SUPABASE' : 'LOCAL PERSISTENT STORE (server/data/store.json)'}`);
+    console.log(`   Demo Login   : mahasiswa@smartnotes.ai / demo1234\n`);
+  });
+}
+
+export default app;
