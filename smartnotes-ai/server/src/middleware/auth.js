@@ -1,44 +1,65 @@
-import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
-import { supabaseAdmin, usingSupabase, getUserProfile } from '../services/storage.js';
+import { supabaseAdmin, usingSupabase, getUserProfile, findLocalUserByEmail } from '../services/storage.js';
+
+let sharedUserPromise;
+
+async function getSharedWorkspaceUser() {
+  if (!usingSupabase) {
+    const user = await findLocalUserByEmail('mahasiswa@smartnotes.ai');
+    if (!user) throw new Error('Akun ruang bersama lokal tidak ditemukan.');
+    return user;
+  }
+
+  if (!sharedUserPromise) {
+    sharedUserPromise = (async () => {
+      const email = process.env.SHARED_WORKSPACE_EMAIL || 'shared-workspace@smartnotes.ai';
+      const { data: listed, error: listError } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (listError) throw listError;
+      let user = listed.users.find((item) => item.email?.toLowerCase() === email.toLowerCase());
+
+      if (!user) {
+        const password = `Shared-${config.jwtSecret}-Workspace-2026!`.slice(0, 72);
+        const { data, error } = await supabaseAdmin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { full_name: 'Pengguna SmartNotes' },
+        });
+        if (error) throw error;
+        user = data.user;
+      }
+
+      const { error: profileError } = await supabaseAdmin.from('profiles').upsert({
+        id: user.id,
+        email: user.email || email,
+        full_name: 'Pengguna SmartNotes',
+        university: '',
+        major: '',
+      }, { onConflict: 'id' });
+      if (profileError) throw profileError;
+
+      return {
+        id: user.id,
+        email: 'Ruang bersama',
+        full_name: 'Pengguna SmartNotes',
+      };
+    })().catch((error) => {
+      sharedUserPromise = null;
+      throw error;
+    });
+  }
+
+  return sharedUserPromise;
+}
 
 export async function requireAuth(req, res, next) {
   try {
-    const header = req.headers.authorization || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    if (!token) {
-      return res.status(401).json({ error: 'Autentikasi diperlukan. Silakan masuk terlebih dahulu.' });
-    }
-
-    if (usingSupabase) {
-      const { data, error } = await supabaseAdmin.auth.getUser(token);
-      if (error || !data?.user) {
-        return res.status(401).json({ error: 'Sesi Supabase tidak valid atau telah berakhir.' });
-      }
-      req.user = {
-        id: data.user.id,
-        email: data.user.email,
-        full_name: data.user.user_metadata?.full_name || data.user.email?.split('@')[0] || 'Mahasiswa',
-      };
-      return next();
-    }
-
-    const decoded = jwt.verify(token, config.jwtSecret);
-    const profile = await getUserProfile(decoded.sub);
-    if (!profile) {
-      return res.status(401).json({ error: 'Akun pengguna tidak ditemukan.' });
-    }
-    req.user = profile;
+    req.user = await getSharedWorkspaceUser();
     return next();
   } catch (err) {
-    return res.status(401).json({ error: 'Token tidak valid atau telah kedaluwarsa.' });
+    console.error('[public-workspace]', err);
+    return res.status(503).json({
+      error: 'Ruang bersama belum siap. Pastikan Supabase dan SUPABASE_SERVICE_ROLE_KEY sudah dikonfigurasi.',
+    });
   }
-}
-
-export function signLocalToken(user) {
-  return jwt.sign(
-    { sub: user.id, email: user.email },
-    config.jwtSecret,
-    { expiresIn: '7d' }
-  );
 }
