@@ -64,217 +64,120 @@ function countWords(text) {
   return String(text || '').trim().split(/\s+/).filter(Boolean).length;
 }
 
-export function generateDemoNotes(material, style = 'structured') {
-  const slides = material.slides || [];
-  const mainTitle = material.title || slides[0]?.title || 'Materi Kuliah';
-  const sourceSlides = slides.map((s) => s.slideNumber);
-  const allFormulas = deduplicate(slides.flatMap((s) => s.formulas || []));
-  const allMetrics = deduplicate(slides.flatMap((s) => s.metrics || []));
 
-  const lines = [];
-  const sections = [];
-
-  if (style === 'quick') {
-    lines.push(`# Ringkasan Cepat: ${mainTitle}`);
-    lines.push('');
-    lines.push(`> **Catatan Mode Simulasi (Demo):** Hasil ini disusun secara otomatis dari struktur ${slides.length} slide yang diunggah. Aktifkan API Key LLM di konfigurasi server untuk sintesis AI penuh.`);
-    lines.push('');
-    lines.push('## Inti Materi');
-
-    for (const s of slides) {
-      const points = deduplicate(
-        (s.bullets?.length ? s.bullets.map((b) => b.text) : s.bodyText || [])
-      ).slice(0, 3);
-      if (points.length === 0) {
-        lines.push(`- **${s.title}** *(Slide ${s.slideNumber})*`);
-      } else {
-        lines.push(`- **${s.title}** *(Slide ${s.slideNumber})*: ${points.join(' · ')}`);
-      }
-      sections.push({
-        heading: s.title,
-        slideNumbers: [s.slideNumber],
-        summary: points.join('; '),
-      });
+const THEME_STOPWORDS = new Set('yang dan atau dari pada dalam untuk dengan adalah merupakan sebagai oleh ke di ini itu secara dapat akan juga lebih serta antara terhadap the and for with from into this that are was were slide halaman materi konsep utama'.split(' '));
+function themeTokens(value) {
+  return (String(value || '').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []).filter((w) => !THEME_STOPWORDS.has(w) && !/^\\d+$/.test(w));
+}
+function slideTextItems(slide) {
+  return deduplicate([...(slide.bodyText || []), ...(slide.bullets || []).map((b) => typeof b === 'string' ? b : b.text), slide.speakerNotes].filter(Boolean));
+}
+function groupSlidesByTheme(slides, maxGroups = 7) {
+  const groups = [];
+  for (const slide of slides) {
+    const tokens = new Set([...themeTokens(slide.title), ...themeTokens(slideTextItems(slide).join(' ').slice(0, 1800)), ...extractKeyTerms(slide).flatMap(themeTokens)]);
+    let best = null, bestScore = 0;
+    for (const group of groups) {
+      const shared = [...tokens].filter((token) => group.tokens.has(token)).length;
+      const score = shared / Math.max(1, Math.min(tokens.size, group.tokens.size));
+      if (score > bestScore) { best = group; bestScore = score; }
     }
-
-    if (allFormulas.length > 0 || allMetrics.length > 0) {
-      lines.push('');
-      lines.push('## Data & Rumus Penting');
-      for (const f of allFormulas) lines.push(`- Rumus: \`${f}\``);
-      if (allMetrics.length > 0) lines.push(`- Angka/Metrik kunci: ${allMetrics.join(', ')}`);
-    }
-
-    lines.push('');
-    lines.push('## Poin Hafalan Cepat');
-    const takeaways = slides.slice(0, 5).map((s) => `Pahami hubungan konsep pada **${s.title}** (Slide ${s.slideNumber}).`);
-    for (const t of takeaways) lines.push(`- ${t}`);
-  } else if (style === 'detailed') {
-    lines.push(`# Catatan Mendalam: ${mainTitle}`);
-    lines.push('');
-    lines.push(`> **Mode Simulasi (Demo):** Disusun langsung dari isi ${slides.length} slide asli dengan pengorganisasian hierarkis dan penanda nomor slide. Tidak ada fakta eksternal yang dikarang.`);
-    lines.push('');
-    lines.push('## 1. Gambaran Umum & Alur Pembelajaran');
-    lines.push(
-      `Presentasi ini mencakup **${slides.length} slide** dengan topik utama **${mainTitle}**. Pembahasan disusun berurutan mulai dari ` +
-      slides.slice(0, 4).map((s) => `*${s.title}* (Slide ${s.slideNumber})`).join(' → ') +
-      (slides.length > 4 ? ` hingga *${slides[slides.length - 1].title}* (Slide ${slides.length}).` : '.')
-    );
-    lines.push('');
-
-    slides.forEach((s, idx) => {
-      lines.push(`## ${idx + 2}. ${s.title} *(Slide ${s.slideNumber})*`);
-      const points = deduplicate(s.bodyText || []);
-      const terms = extractKeyTerms(s);
-
-      if (points.length > 0) {
-        lines.push('### Uraian Konsep');
-        points.forEach((p, pIdx) => {
-          const level = s.bullets?.[pIdx]?.level || 0;
-          const indent = '  '.repeat(Math.min(level, 2));
-          lines.push(`${indent}- ${p}`);
-        });
-        lines.push('');
-      } else {
-        lines.push('*Slide ini berfokus pada judul/visual tanpa paragraf panjang. Periksa gambar atau catatan dosen pada slide asli.*');
-        lines.push('');
-      }
-
-      if (terms.length > 0) {
-        lines.push('### Istilah Kunci yang Muncul');
-        lines.push(`Istilah yang perlu dipahami lebih lanjut pada bagian ini: ${terms.map((t) => `\`${t}\``).join(', ')}.`);
-        lines.push('');
-      }
-
-      if (s.formulas?.length > 0) {
-        lines.push('### Rumus / Persamaan');
-        s.formulas.forEach((f) => lines.push(`- \`${f}\``));
-        lines.push('');
-      }
-
-      if (s.tables?.length > 0) {
-        lines.push('### Tabel Data dari Slide');
-        s.tables.forEach((tbl) => {
-          lines.push(formatTableMarkdown(tbl));
-          lines.push('');
-        });
-      }
-
-      if (s.speakerNotes) {
-        lines.push('### Catatan Presenter');
-        lines.push(`> ${s.speakerNotes}`);
-        lines.push('');
-      }
-
-      if (s.images?.length > 0) {
-        lines.push(`*Visual terdeteksi (${s.images.length} gambar/diagram):* ${s.images.map((im) => im.altText).join('; ')}.`);
-        lines.push('');
-      }
-
-      if (idx > 0) {
-        lines.push(`**Keterkaitan Antartopik:** Materi pada slide ini melanjutkan pembahasan **${slides[idx - 1].title}** (Slide ${slides[idx - 1].slideNumber})${idx + 1 < slides.length ? ` dan menjadi landasan menuju **${slides[idx + 1].title}** (Slide ${slides[idx + 1].slideNumber}).` : '.'}`);
-        lines.push('');
-      }
-
-      sections.push({
-        heading: s.title,
-        slideNumbers: [s.slideNumber],
-        summary: points.slice(0, 2).join(' '),
-      });
-    });
-
-    lines.push(`## ${slides.length + 2}. Ringkasan Hubungan & Checklist Penguasaan`);
-    if (allFormulas.length > 0) {
-      lines.push(`- **Rumus yang harus dikuasai:** ${allFormulas.map((f) => `\`${f}\``).join(', ')}`);
-    }
-    if (allMetrics.length > 0) {
-      lines.push(`- **Angka & metrik penting:** ${allMetrics.join(', ')}`);
-    }
-    lines.push('- Pastikan Anda dapat menjelaskan kembali setiap judul bagian di atas dengan kalimat sendiri.');
-    lines.push('- Gunakan tab **Material Enrichment** untuk meninjau konsep yang belum dijelaskan rinci di dalam slide.');
-  } else {
-    // structured (default)
-    lines.push(`# Catatan Terstruktur: ${mainTitle}`);
-    lines.push('');
-    lines.push(`> **Mode Simulasi (Demo):** Catatan disusun otomatis dari ${slides.length} slide yang diunggah. Tambahkan API Key AI di `.concat('`.env`', ' untuk analisis bahasa alami tingkat lanjut.'));
-    lines.push('');
-    lines.push('## Tujuan & Peta Materi');
-    lines.push(`Materi **${mainTitle}** terdiri atas ${slides.length} slide yang mencakup pokok bahasan berikut:`);
-    slides.forEach((s) => {
-      lines.push(`- **Slide ${s.slideNumber}:** ${s.title}`);
-    });
-    lines.push('');
-
-    slides.forEach((s, idx) => {
-      lines.push(`## ${idx + 1}. ${s.title}`);
-      lines.push(`*Sumber: Slide ${s.slideNumber}*`);
-      lines.push('');
-
-      const points = deduplicate(s.bodyText || []);
-      if (points.length > 0) {
-        points.forEach((p, pIdx) => {
-          const level = s.bullets?.[pIdx]?.level || 0;
-          const indent = '  '.repeat(Math.min(level, 2));
-          lines.push(`${indent}- ${p}`);
-        });
-      } else {
-        lines.push('- *(Topik pengantar / visual; tinjau diagram atau tambahkan penjelasan pada Material Enrichment.)*');
-      }
-
-      if (s.formulas?.length > 0) {
-        lines.push('');
-        lines.push('**Rumus Penting:**');
-        s.formulas.forEach((f) => lines.push(`- \`${f}\``));
-      }
-
-      if (s.tables?.length > 0) {
-        lines.push('');
-        lines.push('**Tabel Ringkas:**');
-        s.tables.forEach((tbl) => {
-          lines.push(formatTableMarkdown(tbl));
-          lines.push('');
-        });
-      }
-
-      if (s.speakerNotes) {
-        lines.push('');
-        lines.push(`> **Catatan Dosen:** ${s.speakerNotes}`);
-      }
-
-      lines.push('');
-      sections.push({
-        heading: s.title,
-        slideNumbers: [s.slideNumber],
-        summary: points.slice(0, 2).join('; '),
-      });
-    });
-
-    lines.push('## Kesimpulan');
-    lines.push(
-      `Secara keseluruhan, presentasi **${mainTitle}** menyajikan alur pemahaman dari **${slides[0]?.title || 'pengantar'}** ` +
-      `sampai **${slides[slides.length - 1]?.title || 'penutup'}**.`
-    );
-    if (allFormulas.length > 0) {
-      lines.push(`Perhatikan khusus rumus yang muncul: ${allFormulas.map((f) => `\`${f}\``).join(', ')}.`);
-    }
-    if (allMetrics.length > 0) {
-      lines.push(`Angka penting yang tercatat pada slide: ${allMetrics.join(', ')}.`);
-    }
+    if (best && bestScore >= 0.16) { best.slides.push(slide); tokens.forEach((t) => best.tokens.add(t)); }
+    else groups.push({ slides: [slide], tokens, title: slide.title || 'Pokok Bahasan' });
   }
-
-  const content_markdown = lines.join('\n');
-  return {
-    title: `${style === 'quick' ? 'Quick Notes' : style === 'detailed' ? 'Detailed Notes' : 'Structured Notes'} – ${mainTitle}`,
-    style,
-    content_markdown,
-    sections,
-    source_slides: sourceSlides,
-    word_count: countWords(content_markdown),
-    is_simulated: true,
-    ai_provider: 'demo',
-    ai_model: 'smartnotes-heuristic-v1',
-  };
+  while (groups.length > maxGroups) {
+    groups.sort((a, b) => a.slides.length - b.slides.length);
+    const smallest = groups.shift();
+    let target = groups[0], bestScore = -1;
+    for (const group of groups) {
+      const shared = [...smallest.tokens].filter((t) => group.tokens.has(t)).length;
+      const score = shared / Math.max(1, Math.min(smallest.tokens.size, group.tokens.size));
+      if (score > bestScore) { target = group; bestScore = score; }
+    }
+    target.slides.push(...smallest.slides);
+    smallest.tokens.forEach((t) => target.tokens.add(t));
+  }
+  return groups;
+}
+function buildThemeParagraph(group, detailed = false) {
+  const items = deduplicate(group.slides.flatMap(slideTextItems).map((v) => String(v).replace(/\\s+/g, ' ').trim())).filter(Boolean);
+  const chosen = detailed ? items : items.slice(0, 5);
+  return chosen.length ? chosen.map((v) => /[.!?]$/.test(v) ? v : v + '.').join(' ') : `Bagian ini memperkenalkan ${group.title}, tetapi teks penjelasannya belum terbaca dari file.`;
+}
+function shortConceptLabel(value, max = 38) {
+  const s = String(value || '').replace(/\\s+/g, ' ').replace(/^[-•*\\s]+/, '').trim().replace(/[.!?]+$/, '');
+  return s.length > max ? s.slice(0, max - 1).trim() + '…' : s;
 }
 
+
+export function generateDemoNotes(material, style = 'structured') {
+  const slides = material.slides || [];
+  const title = material.title || slides[0]?.title || 'Materi Kuliah';
+  const groups = groupSlidesByTheme(slides, style === 'quick' ? 5 : 7);
+  const formulas = deduplicate(slides.flatMap((s) => s.formulas || []));
+  const metrics = deduplicate(slides.flatMap((s) => s.metrics || []));
+  const lines = [];
+  const sections = [];
+  const label = style === 'quick' ? 'Ringkasan Inti' : style === 'detailed' ? 'Catatan Mendalam' : 'Catatan Terstruktur';
+  lines.push(`# ${label}: ${title}`, '', '> **Mode Simulasi (Demo):** Catatan disusun otomatis dari teks file. Belum menggunakan sintesis LLM atau penelusuran sumber eksternal.', '');
+
+  if (style === 'quick') {
+    lines.push('## Gambaran Umum');
+    lines.push(groups.length ? `Materi ini membahas ${groups.map((g) => g.title.toLowerCase()).join(', ')} sebagai bagian yang saling melengkapi untuk memahami ${title}.` : `Materi ini berfokus pada ${title}.`, '');
+  } else if (style === 'detailed') {
+    lines.push('## Ikhtisar Materi');
+    lines.push(`Isi dari ${slides.length} slide digabungkan berdasarkan tema agar uraian lebih runtut dan tidak mengikuti urutan slide satu per satu.`, '');
+  } else {
+    lines.push('## Pokok Bahasan');
+    lines.push(`Materi ${title} dikelompokkan ke dalam tema-tema berikut. Setiap bagian menjelaskan inti konsep menggunakan paragraf.`, '');
+  }
+
+  groups.forEach((group, index) => {
+    lines.push(`## ${style === 'quick' ? '' : (index + 1) + '. '}${group.title}`);
+    lines.push(buildThemeParagraph(group, style !== 'quick'), '');
+    const groupFormulas = deduplicate(group.slides.flatMap((s) => s.formulas || []));
+    const tables = group.slides.flatMap((s) => s.tables || []);
+    if (style === 'detailed' && (groupFormulas.length || tables.length)) {
+      lines.push('### Rumus dan Data Pendukung');
+      groupFormulas.forEach((f) => lines.push(`- \`${f}\``));
+      tables.forEach((table) => lines.push(formatTableMarkdown(table)));
+      lines.push('');
+    }
+    sections.push({ heading: group.title, slideNumbers: group.slides.map((s) => s.slideNumber) });
+  });
+
+  if (style === 'quick') {
+    if (formulas.length || metrics.length) {
+      lines.push('## Rumus dan Data Kunci');
+      formulas.forEach((f) => lines.push(`- \`${f}\``));
+      if (metrics.length) lines.push(`Angka atau metrik penting: ${metrics.join(', ')}.`);
+      lines.push('');
+    }
+    lines.push('## Inti yang Perlu Diingat');
+    lines.push('Pahami hubungan antarkonsep, alasan konsep digunakan, dan penerapannya; jangan hanya menghafal istilah.');
+  } else if (style === 'detailed') {
+    lines.push('## Pengayaan untuk Pendalaman');
+    lines.push('Mode demo tidak mengambil referensi dari internet dan tidak menambahkan fakta eksternal yang belum diverifikasi. Untuk pendalaman, cari definisi formal, mekanisme kerja, kelebihan dan keterbatasan, serta contoh penerapan setiap tema melalui buku ajar atau artikel ilmiah tepercaya.');
+    if (formulas.length) {
+      lines.push('', '## Daftar Rumus Penting');
+      formulas.forEach((f) => lines.push(`- \`${f}\``));
+    }
+    if (metrics.length) lines.push('', '## Angka dan Metrik Penting', metrics.join('; '));
+  } else {
+    lines.push('## Kesimpulan');
+    lines.push(`Tema-tema dalam materi ${title} saling berkaitan. Fokuskan pemahaman pada definisi, hubungan antarkonsep, proses, dan penerapannya.`);
+    if (formulas.length) lines.push(`Rumus penting: ${formulas.map((f) => `\`${f}\``).join(', ')}.`);
+    if (metrics.length) lines.push(`Data dan metrik penting: ${metrics.join(', ')}.`);
+  }
+
+  const content_markdown = lines.join('\\n');
+  return {
+    title: `${style === 'quick' ? 'Quick Notes' : style === 'detailed' ? 'Detailed Notes' : 'Structured Notes'} – ${title}`,
+    style, content_markdown, sections, source_slides: slides.map((s) => s.slideNumber),
+    word_count: countWords(content_markdown), is_simulated: true,
+    ai_provider: 'demo', ai_model: 'smartnotes-heuristic-v2',
+  };
+}
 export function generateDemoEnrichment(material) {
   const slides = material.slides || [];
   const mainTopic = material.title || slides[0]?.title || 'Materi Kuliah';
@@ -428,90 +331,57 @@ export function generateDemoEnrichment(material) {
   };
 }
 
+
 export function generateDemoMindMap(material, enrichmentItems = [], sourceMode = 'original') {
   const slides = material.slides || [];
-  const mainTopic = material.title || slides[0]?.title || 'Topik Utama';
-
-  const rootId = 'root';
-  const branchNodes = [];
-
-  slides.forEach((slide, idx) => {
-    const color = BRANCH_COLORS[idx % BRANCH_COLORS.length];
-    const branchId = `branch-${slide.slideNumber}`;
-    const children = [];
-
-    const bullets = deduplicate(slide.bodyText || []).slice(0, 4);
-    bullets.forEach((text, bIdx) => {
-      const subId = `sub-${slide.slideNumber}-${bIdx + 1}`;
-      const shortLabel = text.length > 56 ? `${text.slice(0, 53)}...` : text;
-      children.push({
-        id: subId,
-        label: shortLabel,
-        description: text,
-        kind: 'concept',
-        slideNumber: slide.slideNumber,
-        source: 'original',
-        children: [],
-      });
+  const title = material.title || slides[0]?.title || 'Topik Utama';
+  const groups = groupSlidesByTheme(slides, 5);
+  const children = groups.map((group, index) => {
+    const concepts = deduplicate(group.slides.flatMap(slideTextItems)).slice(0, 3).map((value, childIndex) => ({
+      id: `theme-${index + 1}-concept-${childIndex + 1}`,
+      label: shortConceptLabel(value),
+      description: value,
+      kind: 'concept',
+      source: 'original',
+      children: [],
+    }));
+    const formula = deduplicate(group.slides.flatMap((s) => s.formulas || []))[0];
+    if (formula && concepts.length < 4) concepts.push({
+      id: `theme-${index + 1}-formula`,
+      label: shortConceptLabel('Rumus ' + formula),
+      description: formula,
+      kind: 'formula',
+      source: 'original',
+      children: [],
     });
-
-    (slide.formulas || []).slice(0, 2).forEach((f, fIdx) => {
-      children.push({
-        id: `formula-${slide.slideNumber}-${fIdx + 1}`,
-        label: `Rumus: ${f}`,
-        description: `Rumus tercatat pada Slide ${slide.slideNumber}: ${f}`,
-        kind: 'formula',
-        slideNumber: slide.slideNumber,
-        source: 'original',
+    if (sourceMode === 'complete' && concepts.length < 4) {
+      const enrichment = enrichmentItems.find((item) => !item.removed && group.slides.some((s) => s.slideNumber === item.slideNumber));
+      if (enrichment) concepts.push({
+        id: `theme-${index + 1}-enrichment`,
+        label: shortConceptLabel(enrichment.type || 'Pengayaan'),
+        description: enrichment.enrichmentContent,
+        kind: 'enrichment',
+        source: 'enrichment',
         children: [],
-      });
-    });
-
-    if (sourceMode === 'complete') {
-      const slideEnrichments = enrichmentItems.filter(
-        (e) => e.slideNumber === slide.slideNumber && !e.removed
-      );
-      slideEnrichments.slice(0, 2).forEach((enr, eIdx) => {
-        children.push({
-          id: `enr-${slide.slideNumber}-${eIdx + 1}`,
-          label: `+ ${enr.type}`,
-          description: enr.enrichmentContent,
-          kind: 'enrichment',
-          slideNumber: slide.slideNumber,
-          source: 'enrichment',
-          children: [],
-        });
       });
     }
-
-    branchNodes.push({
-      id: branchId,
-      label: slide.title,
-      description: `Slide ${slide.slideNumber} — ${slide.wordCount || 0} kata`,
-      kind: 'branch',
-      slideNumber: slide.slideNumber,
-      source: 'original',
-      color,
-      collapsed: false,
-      children,
-    });
+    return {
+      id: `theme-${index + 1}`,
+      label: shortConceptLabel(group.slides[0]?.title || 'Tema Utama'),
+      description: `Kelompok konsep dari ${group.slides.length} bagian materi.`,
+      kind: 'branch', source: 'original',
+      color: BRANCH_COLORS[index % BRANCH_COLORS.length],
+      collapsed: false, children: concepts,
+    };
   });
-
-  const treeData = {
-    id: rootId,
-    label: mainTopic,
-    description: `${slides.length} slide • Mode: ${sourceMode === 'complete' ? 'Complete Notes' : 'Original PPT'}`,
-    kind: 'root',
-    source: 'original',
-    children: branchNodes,
-  };
-
   return {
-    title: `Mind Map (${sourceMode === 'complete' ? 'Complete Notes' : 'Original PPT'}) – ${mainTopic}`,
+    title: `Mind Map (${sourceMode === 'complete' ? 'Complete Notes' : 'Original PPT'}) – ${title}`,
     source_mode: sourceMode,
-    tree_data: treeData,
-    is_simulated: true,
-    ai_provider: 'demo',
-    ai_model: 'smartnotes-heuristic-v1',
+    tree_data: {
+      id: 'root', label: title,
+      description: 'Peta konsep ringkas berdasarkan tema utama materi.',
+      kind: 'root', source: 'original', children,
+    },
+    is_simulated: true, ai_provider: 'demo', ai_model: 'smartnotes-heuristic-v2',
   };
 }
