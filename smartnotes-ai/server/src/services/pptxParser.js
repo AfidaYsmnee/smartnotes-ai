@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { XMLParser } from 'fast-xml-parser';
+import pdfParse from 'pdf-parse';
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -359,6 +360,73 @@ export async function parsePresentationBuffer(buffer, fileName = 'presentation.p
     format: 'pptx',
     warnings: [],
     structureSummary: buildStructureSummary(slides),
+  };
+}
+
+
+/**
+ * Extract text from a text-based PDF and map each page to the same
+ * content structure used for PowerPoint slides.
+ * Scanned/image-only PDFs need OCR and are reported clearly.
+ */
+export async function parsePdfBuffer(buffer, fileName = 'document.pdf') {
+  const parsedPdf = await pdfParse(buffer, {
+    pagerender: async (page) => {
+      const content = await page.getTextContent();
+      let lastY = null;
+      return content.items
+        .map((item) => {
+          const y = item.transform?.[5];
+          const lineBreak = lastY !== null && y !== lastY ? '\n' : '';
+          lastY = y;
+          return lineBreak + (item.str || '');
+        })
+        .join(' ')
+        .trim();
+    },
+  });
+
+  const pageTexts = String(parsedPdf.text || '')
+    .split(/\n{2,}/)
+    .map((page) => page.trim())
+    .filter(Boolean);
+
+  if (!pageTexts.length || !pageTexts.some((page) => /[\p{L}\p{N}]{2}/u.test(page))) {
+    throw new Error('PDF tidak memiliki teks yang dapat diekstrak. Jika PDF berupa hasil scan/foto, diperlukan OCR sebelum diunggah.');
+  }
+
+  const pages = pageTexts.map((pageText, index) => {
+    const lines = pageText
+      .split(/\r?\n/)
+      .map((line) => cleanText(line))
+      .filter(Boolean);
+    const title = (lines.shift() || ('Halaman ' + (index + 1))).slice(0, 120);
+    const bodyText = lines;
+    const fullText = [title, ...bodyText].join('\n');
+    const { formulas, metrics } = detectFormulasAndMetrics(fullText);
+    return {
+      slideNumber: index + 1,
+      title,
+      bodyText,
+      bullets: bodyText.map((text) => ({ text, level: 0 })),
+      tables: [],
+      images: [],
+      speakerNotes: '',
+      formulas,
+      metrics,
+      wordCount: cleanText(fullText).split(/\s+/).filter(Boolean).length,
+      rawText: fullText,
+    };
+  });
+
+  return {
+    slideCount: pages.length,
+    slides: pages,
+    hasImages: false,
+    imageCount: 0,
+    format: 'pdf',
+    warnings: ['PDF diekstrak berdasarkan teks yang tersedia. Tabel kompleks dan gambar mungkin tidak terbaca; PDF hasil scan memerlukan OCR.'],
+    structureSummary: buildStructureSummary(pages),
   };
 }
 
