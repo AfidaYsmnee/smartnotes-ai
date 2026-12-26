@@ -33,8 +33,8 @@ export default function UploadModal({ open, onClose, onUploaded }) {
     setError('');
     if (!selected) return;
     const name = selected.name.toLowerCase();
-    if (!name.endsWith('.pptx') && !name.endsWith('.ppt')) {
-      setError('Format tidak didukung. Harap pilih file presentasi .PPTX atau .PPT.');
+    if (!name.endsWith('.pptx') && !name.endsWith('.ppt') && !name.endsWith('.pdf')) {
+      setError('Format tidak didukung. Pilih file .PPTX, .PPT, atau .PDF.');
       return;
     }
     if (selected.size > MAX_MB * 1024 * 1024) {
@@ -42,7 +42,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
       return;
     }
     setFile(selected);
-    const cleanedTitle = selected.name.replace(/\.(pptx|ppt)$/i, '').replace(/[_-]+/g, ' ').trim();
+    const cleanedTitle = selected.name.replace(/\.(pptx|ppt|pdf)$/i, '').replace(/[_-]+/g, ' ').trim();
     if (!title) setTitle(cleanedTitle);
   };
 
@@ -72,7 +72,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
         resetAndClose();
       }, 650);
     } catch (err) {
-      setError(err.message || 'Gagal mengunggah dan membaca file PowerPoint.');
+      setError(err.message || 'Gagal mengunggah dan membaca file.');
       setStage('idle');
       setUploading(false);
     }
@@ -104,7 +104,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-surface-border">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Upload Presentasi</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Mendukung file PowerPoint (.pptx, .ppt) hingga {MAX_MB} MB</p>
+            <p className="text-xs text-slate-500 mt-0.5">Mendukung PowerPoint (.pptx, .ppt) dan PDF (.pdf) hingga {MAX_MB} MB</p>
           </div>
           <button
             onClick={resetAndClose}
@@ -136,16 +136,16 @@ export default function UploadModal({ open, onClose, onUploaded }) {
                 <UploadCloud className="w-6 h-6" />
               </div>
               <p className="text-sm font-semibold text-slate-900">
-                Seret & jatuhkan file PowerPoint di sini
+                Seret & jatuhkan file PPT/PPTX/PDF di sini
               </p>
               <p className="text-xs text-slate-500 mt-1">
                 atau <span className="text-brand-violet font-medium underline underline-offset-2">pilih dari komputer</span>
               </p>
-              <p className="text-[11px] text-slate-400 mt-3">.PPTX direkomendasikan untuk ekstraksi tabel & slide paling akurat</p>
+              <p className="text-[11px] text-slate-400 mt-3">PDF teks dan PowerPoint didukung. PDF hasil scan/foto memerlukan OCR.</p>
               <input
                 ref={inputRef}
                 type="file"
-                accept=".pptx,.ppt"
+                accept=".pptx,.ppt,.pdf"
                 className="hidden"
                 onChange={(e) => validateAndSetFile(e.target.files?.[0])}
               />
@@ -160,7 +160,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
                   <p className="text-sm font-semibold text-slate-900 truncate">{file.name}</p>
                   <p className="text-xs text-slate-500 mt-0.5">
                     {formatFileSize(file.size)}
-                    {resultMaterial ? ` • ${resultMaterial.slide_count} slide terdeteksi` : ' • Siap diekstrak'}
+                    {resultMaterial ? ` • ${resultMaterial.slide_count} halaman/slide terdeteksi` : ' • Siap diekstrak'}
                   </p>
                 </div>
                 {!uploading && (
@@ -224,7 +224,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
             <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
-                Berhasil mengekstrak <strong>{resultMaterial.slide_count} slide</strong>! Mengalihkan ke ruang belajar...
+                Berhasil mengekstrak <strong>{resultMaterial.slide_count} halaman/slide</strong>! Mengalihkan ke ruang belajar...
               </span>
             </div>
           )}
