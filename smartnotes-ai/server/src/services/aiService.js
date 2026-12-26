@@ -132,21 +132,15 @@ export async function generateSmartNotes(material, style = 'structured') {
 
   const styleInstructions = {
     quick:
-      'Buat QUICK NOTES: sangat ringkas, poin-poin inti saja, maksimal 3-5 poin per bagian, mudah dibaca cepat menjelang ujian.',
+      'Buat QUICK NOTES berupa ringkasan materi yang singkat, padat, dan menyatu. Rangkum gagasan utama seluruh materi berdasarkan tema, bukan urutan slide. Gunakan beberapa subjudul tematik bila perlu dan paragraf pendek; poin hanya untuk daftar yang memang perlu. DILARANG mencantumkan nomor slide atau membahas slide satu per satu. Pilih konsep, definisi, proses, dan kesimpulan paling penting saja.',
     structured:
-      'Buat STRUCTURED NOTES: sistematis dengan judul, subjudul, penjelasan konsep, definisi istilah akademik, contoh dari slide, tabel/rumus jika ada, dan kesimpulan.',
+      'Buat STRUCTURED NOTES yang merangkum inti seluruh materi dalam beberapa subjudul tematik yang logis. Di bawah setiap subjudul, jelaskan konsep menggunakan paragraf yang runtut dan saling terhubung, BUKAN daftar bullet. Gabungkan slide yang membahas tema sama; jangan membuat satu subjudul untuk setiap slide. Pertahankan definisi, hubungan konsep, rumus, angka, tabel, dan contoh penting. Akhiri dengan kesimpulan inti materi.',
     detailed:
-      'Buat DETAILED NOTES: mendalam, jelaskan setiap konsep dengan jelas, tunjukkan hubungan antartopik, pertahankan seluruh rumus/angka/tabel, dan berikan contoh penerapan yang sesuai konteks slide.',
+      'Buat DETAILED NOTES sebagai bahan belajar mendalam. Susun berdasarkan subjudul tematik, lalu uraikan dengan paragraf lengkap dan poin-poin hanya untuk rincian seperti tahapan, karakteristik, komponen, kelebihan-kekurangan, rumus, atau contoh. Jelaskan istilah, mekanisme, alasan, hubungan sebab-akibat, dan penerapan. Tambahkan pengetahuan pendukung yang relevan dari literatur atau sumber tepercaya yang memang kamu ketahui. Pisahkan jelas bagian Materi dari File dan Pengayaan Tambahan. Jangan mengarang nama penulis, judul sumber, tahun, DOI, atau URL; cantumkan referensi hanya jika benar-benar yakin. Tandai informasi di luar file sebagai pengayaan.',
   };
 
   const systemPrompt =
-    'Anda adalah asisten belajar akademik berbahasa Indonesia bernama SmartNotes AI. ' +
-    'Aturan wajib: (1) Gunakan isi PPT sebagai sumber utama. ' +
-    '(2) Jangan mengarang fakta di luar materi. ' +
-    '(3) Cantumkan referensi nomor slide seperti (Slide 2) pada setiap bagian. ' +
-    '(4) Jangan hanya menyalin mentah; susun ulang dengan bahasa Indonesia yang jernih, hindari pengulangan, jelaskan istilah akademik yang ada. ' +
-    '(5) Pertahankan semua rumus, angka, tabel, dan data penting. ' +
-    'Gunakan format Markdown yang bersih.';
+    'Anda adalah asisten belajar akademik berbahasa Indonesia bernama SmartNotes AI. Gunakan bahasa Indonesia yang alami, jelas, dan enak dipelajari. Sintesis materi berdasarkan tema dan hubungan antarkonsep, bukan menyalin urutan slide. Hindari pengulangan dan kalimat pengantar yang tidak informatif. Pertahankan rumus, angka, data, dan istilah penting secara akurat. Jangan membuat nomor slide sebagai struktur catatan. Untuk Quick Notes, sama sekali jangan tampilkan nomor slide. Untuk Structured Notes, utamakan penjelasan paragraf di bawah subjudul. Untuk Detailed Notes, bedakan materi sumber dengan pengayaan eksternal. Jangan mengarang fakta, referensi, DOI, atau URL. Gunakan format Markdown yang rapi.';
 
   try {
     const slides = material.slides || [];
@@ -161,10 +155,10 @@ export async function generateSmartNotes(material, style = 'structured') {
       const partials = [];
       for (let i = 0; i < chunks.length; i++) {
         const c = chunks[i];
-        const partPrompt = `Bagian ${i + 1} dari ${chunks.length} (Slide ${c[0].slideNumber}–${c[c.length - 1].slideNumber}).\n${styleInstructions[style] || styleInstructions.structured}\nRingkas dan olah bagian ini sambil mempertahankan seluruh rumus, data, dan nomor slide.\n\n${slidesToContextText(c)}`;
+        const partPrompt = `Bagian sumber ${i + 1} dari ${chunks.length}. Ini hanya satu bagian dari materi yang lebih besar; jangan membuat kesimpulan final atau mengulang judul materi. ${styleInstructions[style] || styleInstructions.structured}\\nOlah konsep penting dari bagian ini dan pertahankan rumus/data yang relevan. Jangan gunakan nomor slide sebagai judul atau susunan catatan.\\n\\n${slidesToContextText(c)}`;
         partials.push(await callLLM({ systemPrompt, userPrompt: partPrompt }));
       }
-      const mergePrompt = `Gabungkan bagian-bagian catatan berikut menjadi satu dokumen ${style.toUpperCase()} NOTES yang koheren untuk "${material.title}". Hilangkan pengulangan namun pertahankan seluruh konsep, rumus, angka, dan penanda nomor slide (Slide X).\n\n${partials.join('\n\n---\n\n')}`;
+      const mergePrompt = `Sintesis seluruh bagian berikut menjadi satu dokumen ${style.toUpperCase()} NOTES yang koheren untuk "${material.title}". Gabungkan topik yang sama, hapus pengulangan, perbaiki alur penjelasan, dan jangan tampilkan nomor slide. Quick berupa ringkasan inti tanpa nomor slide; Structured berupa paragraf di bawah subjudul tematik; Detailed berupa uraian mendalam dengan paragraf dan poin seperlunya serta pemisahan materi sumber dan pengayaan. Pertahankan semua rumus dan data penting.\\n\\n${partials.join('\\n\\n---\\n\\n')}`;
       finalMarkdown = await callLLM({ systemPrompt, userPrompt: mergePrompt });
     }
 
@@ -265,11 +259,11 @@ export async function generateMindMap(material, enrichmentItems = [], sourceMode
       : '';
 
   const systemPrompt =
-    'Anda adalah perancang peta konsep pembelajaran (Mind Map). Kembalikan JSON valid dengan struktur pohon:\n' +
+    'Anda adalah perancang mind map akademik. Pilih hanya konsep paling penting, bukan semua isi materi. Buat peta konsep ringkas, hierarkis, dan mudah dipindai. Kembalikan JSON valid dengan struktur pohon:\n' +
     '{"label":"Topik Utama","description":"ringkasan singkat","children":[{"label":"Cabang Utama","description":"penjelasan","slideNumber":1,"source":"original","children":[{"label":"Subtopik/Detail","description":"definisi/rumus/contoh","kind":"concept|formula|example|enrichment","slideNumber":1,"source":"original|enrichment"}]}]}\n' +
-    'Buat 4-8 cabang utama yang rapi, mudah dibaca (label maksimal 6-8 kata), dan tidak mengarang fakta.';
+    'Buat hanya 3-5 cabang utama. Setiap cabang cukup memiliki 2-4 subcabang berupa kata kunci/konsep inti; maksimal 2 tingkat di bawah topik utama. Hindari kalimat panjang, definisi berulang, detail kecil, dan node yang mengulang makna. Label ideal 2-5 kata. Description cukup satu kalimat pendek. Kelompokkan konsep secara tematik dan jangan mengarang fakta.';
 
-  const userPrompt = `Buat mind map dalam mode "${sourceMode === 'complete' ? 'Complete Notes (PPT + Pengayaan)' : 'Original PPT'}" untuk materi "${material.title}":\n\n${slidesToContextText((material.slides || []).slice(0, 25))}${enrText}`;
+  const userPrompt = `Buat mind map ringkas yang hanya memuat inti dan konsep paling penting dalam mode "${sourceMode === 'complete' ? 'Complete Notes (PPT + Pengayaan)' : 'Original PPT'}" untuk materi "${material.title}". Jangan jadikan setiap slide sebagai cabang. Kelompokkan konsep yang saling berkaitan menjadi cabang tematik.\\n\\n${slidesToContextText((material.slides || []).slice(0, 25))}${enrText}`;
 
   try {
     const raw = await callLLM({ systemPrompt, userPrompt, jsonMode: true });
