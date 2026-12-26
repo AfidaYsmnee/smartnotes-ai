@@ -15,12 +15,12 @@ import {
   saveUploadedFile,
   addHistory,
 } from '../services/storage.js';
-import { parsePresentationBuffer } from '../services/pptxParser.js';
+import { parsePresentationBuffer, parsePdfBuffer } from '../services/pptxParser.js';
 
 const router = Router();
 router.use(requireAuth);
 
-const ALLOWED_EXTS = ['.pptx', '.ppt'];
+const ALLOWED_EXTS = ['.pptx', '.ppt', '.pdf'];
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -28,7 +28,7 @@ const upload = multer({
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
     if (!ALLOWED_EXTS.includes(ext)) {
-      return cb(new Error('Hanya file PowerPoint (.pptx atau .ppt) yang diperbolehkan.'));
+      return cb(new Error('Format yang diperbolehkan: PowerPoint (.pptx, .ppt) atau PDF (.pdf).'));
     }
     cb(null, true);
   },
@@ -84,7 +84,7 @@ router.post('/upload', (req, res) => {
     }
 
     if (!req.file) {
-      return res.status(400).json({ error: 'Tidak ada file presentasi yang dipilih.' });
+      return res.status(400).json({ error: 'Tidak ada file yang dipilih.' });
     }
 
     try {
@@ -93,8 +93,10 @@ router.post('/upload', (req, res) => {
       const baseTitle = path.basename(originalName, ext).replace(/[_-]+/g, ' ').trim() || 'Presentasi Tanpa Judul';
       const title = (req.body?.title || '').trim() || baseTitle;
 
-      // Parse PowerPoint contents
-      const parsed = await parsePresentationBuffer(req.file.buffer, originalName);
+      // Extract text and structure from the uploaded learning material.
+      const parsed = ext === '.pdf'
+        ? await parsePdfBuffer(req.file.buffer, originalName)
+        : await parsePresentationBuffer(req.file.buffer, originalName);
 
       // Save raw file
       const storagePath = await saveUploadedFile(req.user.id, originalName, req.file.buffer);
@@ -128,7 +130,7 @@ router.post('/upload', (req, res) => {
     } catch (err) {
       console.error('[materials/upload]', err);
       return res.status(422).json({
-        error: err.message || 'Gagal mengekstrak isi file PowerPoint.',
+        error: err.message || 'Gagal mengekstrak isi file.',
       });
     }
   });
