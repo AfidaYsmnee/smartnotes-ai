@@ -22,17 +22,17 @@ const NOTE_STYLES = [
   {
     id: 'quick',
     title: 'Quick Notes',
-    desc: 'Sangat ringkas, inti materi & poin penting untuk review cepat.',
+    desc: 'Ringkasan inti seluruh materi tanpa nomor slide.',
   },
   {
     id: 'structured',
     title: 'Structured Notes',
-    desc: 'Sistematis dengan subjudul, definisi, contoh, dan kesimpulan.',
+    desc: 'Inti semua materi dalam subjudul dan penjelasan paragraf.',
   },
   {
     id: 'detailed',
     title: 'Detailed Notes',
-    desc: 'Mendalam dengan keterkaitan antartopik, rumus, dan tabel.',
+    desc: 'Uraian mendalam, paragraf, poin seperlunya, dan pengayaan.',
   },
 ];
 
@@ -193,7 +193,7 @@ export default function SmartNotesPanel({ material, notes, initialNoteId, onNote
       {generating && (
         <ProcessingOverlay
           message="Menyusun Smart Notes dari seluruh slide..."
-          subtext={`Menggunakan gaya ${selectedStyle.toUpperCase()} dengan tetap menjaga rumus, data, dan nomor slide.`}
+          subtext={`Menyusun inti materi sesuai format ${selectedStyle.toUpperCase()}.`}
         />
       )}
 
