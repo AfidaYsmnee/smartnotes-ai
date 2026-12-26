@@ -576,7 +576,9 @@ export async function saveUploadedFile(userId, filename, buffer) {
     const { error } = await supabaseAdmin.storage
       .from(config.supabaseBucket)
       .upload(storagePath, buffer, {
-        contentType: filename.endsWith('.pptx')
+        contentType: filename.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : filename.toLowerCase().endsWith('.pptx')
           ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
           : 'application/vnd.ms-powerpoint',
         upsert: false,
