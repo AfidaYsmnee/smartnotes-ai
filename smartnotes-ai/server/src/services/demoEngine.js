@@ -67,7 +67,7 @@ function countWords(text) {
 
 const THEME_STOPWORDS = new Set('yang dan atau dari pada dalam untuk dengan adalah merupakan sebagai oleh ke di ini itu secara dapat akan juga lebih serta antara terhadap the and for with from into this that are was were slide halaman materi konsep utama'.split(' '));
 function themeTokens(value) {
-  return (String(value || '').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []).filter((w) => !THEME_STOPWORDS.has(w) && !/^\\d+$/.test(w));
+  return (String(value || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []).filter((w) => !THEME_STOPWORDS.has(w) && !/^\d+$/.test(w));
 }
 function slideTextItems(slide) {
   return deduplicate([...(slide.bodyText || []), ...(slide.bullets || []).map((b) => typeof b === 'string' ? b : b.text), slide.speakerNotes].filter(Boolean));
@@ -100,12 +100,12 @@ function groupSlidesByTheme(slides, maxGroups = 7) {
   return groups;
 }
 function buildThemeParagraph(group, detailed = false) {
-  const items = deduplicate(group.slides.flatMap(slideTextItems).map((v) => String(v).replace(/\\s+/g, ' ').trim())).filter(Boolean);
+  const items = deduplicate(group.slides.flatMap(slideTextItems).map((v) => String(v).replace(/\s+/g, ' ').trim())).filter(Boolean);
   const chosen = detailed ? items : items.slice(0, 5);
   return chosen.length ? chosen.map((v) => /[.!?]$/.test(v) ? v : v + '.').join(' ') : `Bagian ini memperkenalkan ${group.title}, tetapi teks penjelasannya belum terbaca dari file.`;
 }
 function shortConceptLabel(value, max = 38) {
-  const s = String(value || '').replace(/\\s+/g, ' ').replace(/^[-•*\\s]+/, '').trim().replace(/[.!?]+$/, '');
+  const s = String(value || '').replace(/\s+/g, ' ').replace(/^[-•*\s]+/, '').trim().replace(/[.!?]+$/, '');
   return s.length > max ? s.slice(0, max - 1).trim() + '…' : s;
 }
 
@@ -170,7 +170,7 @@ export function generateDemoNotes(material, style = 'structured') {
     if (metrics.length) lines.push(`Data dan metrik penting: ${metrics.join(', ')}.`);
   }
 
-  const content_markdown = lines.join('\\n');
+  const content_markdown = lines.join('\n');
   return {
     title: `${style === 'quick' ? 'Quick Notes' : style === 'detailed' ? 'Detailed Notes' : 'Structured Notes'} – ${title}`,
     style, content_markdown, sections, source_slides: slides.map((s) => s.slideNumber),
