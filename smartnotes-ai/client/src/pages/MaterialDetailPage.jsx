@@ -71,11 +71,13 @@ export default function MaterialDetailPage() {
   }
   if (!material) return null;
 
+  const isPdf = material.file_type === 'pdf';
+
   const tabs = [
     { id: 'notes', label: 'Smart Notes', icon: FileText, count: notes.length },
     { id: 'enrichment', label: 'Material Enrichment', icon: Sparkles, count: (enrichment?.items || []).filter((i) => !i.removed).length },
     { id: 'mindmap', label: 'Learning Mind Map', icon: Network, count: mindMaps.length },
-    { id: 'slides', label: 'Slide Asli', icon: Layers, count: material.slide_count },
+    { id: 'slides', label: isPdf ? 'Halaman Asli' : 'Slide Asli', icon: Layers, count: material.slide_count },
   ];
 
   return (
@@ -96,7 +98,7 @@ export default function MaterialDetailPage() {
           <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
             <span>{material.file_name}</span>
             <span>•</span>
-            <span>{material.slide_count} slide</span>
+            <span>{material.slide_count} {isPdf ? 'halaman' : 'slide'}</span>
             <span>•</span>
             <span>{formatFileSize(material.file_size)}</span>
             <span>•</span>
@@ -196,7 +198,7 @@ export default function MaterialDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
                   <span className="px-2.5 py-1 rounded-lg bg-violet-50 text-brand-violet font-mono text-xs font-bold">
-                    Slide {slide.slideNumber}
+                    {isPdf ? 'Halaman' : 'Slide'} {slide.slideNumber}
                   </span>
                   <h3 className="font-bold text-slate-900">{slide.title}</h3>
                 </div>
